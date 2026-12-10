@@ -1,0 +1,41 @@
+name: Build Unsigned iOS IPA (For Sideloadly)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Build Unsigned Release App
+        run: |
+          xcodebuild -project MobileInbox.xcodeproj \
+            -target MobileInbox \
+            -configuration Release \
+            -sdk iphoneos \
+            CONFIGURATION_BUILD_DIR="$PWD/build/Release-iphoneos" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            clean build
+
+      - name: Package Payload into LivePhotoInbox.ipa
+        run: |
+          rm -rf Payload LivePhotoInbox.ipa
+          mkdir -p Payload
+          cp -R "build/Release-iphoneos/MobileInbox.app" Payload/
+          zip -qry LivePhotoInbox.ipa Payload
+          ls -lh LivePhotoInbox.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LivePhotoInbox-IPA
+          path: LivePhotoInbox.ipa
+          retention-days: 90
